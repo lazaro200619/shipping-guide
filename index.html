@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>配送業者選択ガイド | 合同会社ラサロ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #08080f; color: #e0e0ec; font-family: 'Noto Sans JP','Hiragino Kaku Gothic ProN',-apple-system,sans-serif; }
+  button { font-family: inherit; }
+  #root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useCallback } = React;
+
+const COUNTRIES = [
+  { code: "MX", name: "メキシコ", emoji: "🇲🇽" },
+  { code: "US", name: "アメリカ", emoji: "🇺🇸" },
+  { code: "CA", name: "カナダ", emoji: "🇨🇦" },
+  { code: "AU", name: "オーストラリア", emoji: "🇦🇺" },
+  { code: "SG", name: "シンガポール", emoji: "🇸🇬" },
+  { code: "NZ", name: "ニュージーランド", emoji: "🇳🇿" },
+  { code: "MY", name: "マレーシア", emoji: "🇲🇾" },
+  { code: "ID", name: "インドネシア", emoji: "🇮🇩" },
+  { code: "OTHER", name: "その他", emoji: "🌍" },
+];
+
+const PLATFORMS = [
+  { code: "AMAZON", name: "Amazon" },
+  { code: "EBAY", name: "eBay" },
+];
+
+const ngCarriers = {
+  MX: [
+    { name: "DHL", reason: "メキシコはDHL利用NG" },
+    { name: "ヤマト", reason: "関税と同等の高額手数料が発生するため原則使用禁止" },
+  ],
+  CA: [{ name: "DHL", reason: "カナダはDHL利用NG" }],
+  AU: [], US: [], SG: [], NZ: [], MY: [], ID: [], OTHER: [],
+};
+
+const itemRestrictions = {
+  MX: [
+    { item: "絵具・粘土・サポーター・線香", ng: "FedEx", use: "EMS" },
+    { item: "フィギュア", ng: "EMS（税関で止まる可能性大）", use: "FedEx" },
+    { item: "靴", ng: "州によってNG", use: "要相談" },
+    { item: "自転車部品", ng: "ヤマト", use: "FedEx（表記を Industrial Chain 等に変更）" },
+    { item: "色鉛筆", ng: "全業者で「Pencil」表記不可", use: "Color Pen / Water-based Marker" },
+    { item: "木製品全般", ng: "木材輸入規制が厳しい", use: "要相談" },
+  ],
+  AU: [
+    { item: "革製品", ng: "ヤマト", use: "FedEx / EMS" },
+    { item: "木材・食品・植物製品", ng: "検疫が非常に厳しい", use: "要相談" },
+  ],
+  US: [{ item: "食品・ボールペン", ng: "FDA/TOSCA事前申告が必要", use: "要連絡" }],
+  CA: [], SG: [], NZ: [], MY: [], ID: [], OTHER: [],
+};
+
+const requiredActions = {
+  MX: [
+    { label: "RFC/CURP", desc: "RFC番号（13桁）またはCURP（18桁）をShip&CoのTax ID欄に記載", priority: "必須" },
+    { label: "DDP設定", desc: "FedEx発送時はDDP設定（アカウント795808574）推奨。現地手数料を回避できる", priority: "推奨（要確認）" },
+    { label: "EMS重量記載", desc: "EMS出荷時、段ボール裏に「Peso de la caja: ○○○○ g.」を記載", priority: "必須" },
+    { label: "品名注意", desc: "フィギュア→「build a plastic model」/ 色鉛筆→「Color Pen」", priority: "必須" },
+    { label: "関税調整", desc: "郵便利用時、申告額を800ペソ（≒US$50）以下に調整可能か検討", priority: "推奨" },
+  ],
+  US: [
+    { label: "申告額▲25%", desc: "販売額から25%減額した額を申告額に設定", priority: "必須" },
+    { label: "HTSコード", desc: "FedEx発送時は10桁のHTSコードが必須", priority: "必須" },
+    { label: "品名の具体性", desc: "材質＋用途＋HSコードを記載（2024/11〜 米税関が曖昧な貨物拒否）", priority: "必須" },
+  ],
+  CA: [
+    { label: "申告額", desc: "販売額のまま表示されていたら要相談", priority: "要相談" },
+    { label: "食品", desc: "内容品名の後ろに「Non Commercial Use」を記載", priority: "該当時必須" },
+    { label: "DDP設定", desc: "FedEx発送時はDDP設定を推奨（トラブル回避）", priority: "推奨" },
+    { label: "ヤマト利用時", desc: "ビデオ・テープ・フィルム・CD・本はインボイスにタイトル明記", priority: "該当時必須" },
+  ],
+  AU: [
+    { label: "税番号（ABN/ARN）", desc: "Amazon AU→ABN: 30 616 935 623 / Amazon US→ARN: 3000 1599 7688 を送り状＆インボイスに記載", priority: "必須" },
+    { label: "EMS制限", desc: "最長辺1.05m以内（他国より厳しい）", priority: "必須" },
+    { label: "出荷通知", desc: "時差の関係で期限が早い → 特に注意", priority: "必須" },
+  ],
+  SG: [{ label: "GST", desc: "GST: 201411358G をShip&Coの法人欄とTax ID欄に記載", priority: "必須" }],
+  NZ: [{ label: "GST", desc: "Amazon AU→GST: 124-807-859 / Amazon US→GST: 129-994-118", priority: "必須" }],
+  MY: [{ label: "税番号", desc: "ST Collected by Amazon US", priority: "必須" }],
+  ID: [{ label: "NPWP/NIK", desc: "NPWP又はNIK（16桁）必須。15桁の場合は先頭に「0」追加。番号がないと発送不可", priority: "必須" }],
+  OTHER: [],
+};
+
+const carrierPriority = {
+  MX: {
+    title: "メキシコ向け 配送業者の優先順位",
+    steps: [
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "高額商品 or 確実性が必要な場合", notes: "DDP設定推奨（要確認）。ソノラ州等の遠隔地は配送不可の場合あり", color: "#e94560" },
+      { rank: 2, carrier: "EMS（日本郵便）", condition: "仕入額が安い場合 / FedEx配送不可地域 / フィギュア以外の規制品", notes: "申告額を800ペソ以下に調整可能なら関税回避。ソノラ州等のFedEx遠隔地向け", color: "#e67e22" },
+      { rank: 3, carrier: "国際eパケットライト", condition: "小型・軽量・安価で到着期限に余裕がある場合", notes: "5条件すべて満たす場合のみ", color: "#27ae60" },
+    ],
+    banned: "DHL × ヤマト ×",
+  },
+  US: {
+    title: "アメリカ向け 配送業者の優先順位",
+    steps: [
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "基本はFedExを第一候補に", notes: "10桁HTSコード必須。Pak利用で実重量計算（お得）", color: "#e94560" },
+      { rank: 2, carrier: "elogi UPS", condition: "FedExより安い場合", notes: "個人宅手数料220円を加味して比較", color: "#533483" },
+      { rank: 3, carrier: "EMS / DHL", condition: "上記より安い場合 or 特殊事情", notes: "DHLは液体系・電池系に厳しい", color: "#e67e22" },
+      { rank: "-", carrier: "Orange Connex（eBay限定）", condition: "eBay × US$100以下 × Economy配送", notes: "一辺55.88cm超は高額手数料 → FedExと比較", color: "#3498db" },
+    ],
+    banned: "",
+  },
+  CA: {
+    title: "カナダ向け 配送業者の優先順位",
+    steps: [
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "基本はFedExを第一候補に", notes: "DDP設定推奨。遠隔地料金（2,600円）に注意", color: "#e94560" },
+      { rank: 2, carrier: "ヤマト（国際宅急便）", condition: "遠隔地料金が発生する場合に有力", notes: "遠隔地加算なし。署名標準。60サイズ2,800円〜", color: "#3498db" },
+      { rank: 3, carrier: "elogi UPS", condition: "FedEx/ヤマトより安い場合", notes: "個人宅手数料220円を加味して比較", color: "#533483" },
+      { rank: 4, carrier: "EMS", condition: "上記より安い場合 or 特殊事情", notes: "署名標準。損害賠償2万円まで付帯", color: "#e67e22" },
+    ],
+    banned: "DHL ×",
+  },
+  AU: {
+    title: "オーストラリア向け 配送業者の優先順位",
+    steps: [
+      { rank: "★", carrier: "国際eパケットライト", condition: "5条件すべて満たす場合（最安）", notes: "3辺90cm以下/最長辺60cm以下/2kg以下/仕入1万円以下/期限10日以上", color: "#27ae60" },
+      { rank: 1, carrier: "elogi UPS Saver / Expedited", condition: "eパケット条件外 → elogiで最安の場合が多い", notes: "個人宅手数料220円を加味して比較", color: "#533483" },
+      { rank: 2, carrier: "FedEx（elogi / Ship&Co）", condition: "UPSより安い場合", notes: "遠隔地料金（2,600円）に注意", color: "#e94560" },
+      { rank: 3, carrier: "ヤマト（国際宅急便）", condition: "遠隔地料金が発生する場合に有力", notes: "遠隔地加算なし。ただし革製品はNG。配送やや遅い（10日程度）", color: "#3498db" },
+      { rank: 4, carrier: "EMS", condition: "高額商品（保険付き） or P.O.Box宛", notes: "最長辺1.05m以内。損害賠償付帯可。署名標準", color: "#e67e22" },
+    ],
+    banned: "",
+  },
+  SG: {
+    title: "シンガポール向け 配送業者の優先順位",
+    steps: [
+      { rank: "★", carrier: "国際eパケットライト", condition: "5条件すべて満たす場合（最安）", notes: "3辺90cm以下/最長辺60cm以下/2kg以下/仕入1万円以下/期限10日以上", color: "#27ae60" },
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "アジア向けに強い", notes: "Pak利用で実重量計算", color: "#e94560" },
+      { rank: 2, carrier: "EMS / elogi UPS", condition: "FedExより安い場合", notes: "送料比較して最安を選択", color: "#e67e22" },
+    ],
+    banned: "",
+  },
+};
+carrierPriority.NZ = { ...carrierPriority.SG, title: "ニュージーランド向け 配送業者の優先順位" };
+carrierPriority.MY = { ...carrierPriority.SG, title: "マレーシア向け 配送業者の優先順位" };
+carrierPriority.ID = { ...carrierPriority.SG, title: "インドネシア向け 配送業者の優先順位" };
+carrierPriority.OTHER = {
+  title: "その他の国向け 配送業者の優先順位",
+  steps: [
+    { rank: 1, carrier: "FedEx / DHL / UPS", condition: "Ship&Co + elogi で最安を選択", notes: "遠隔地料金がある場合はヤマトも比較", color: "#e94560" },
+    { rank: 2, carrier: "EMS", condition: "上記より安い場合 or 署名・保険が必要", notes: "", color: "#e67e22" },
+    { rank: 3, carrier: "ヤマト", condition: "遠隔地料金が発生する場合", notes: "遠隔地加算なし", color: "#3498db" },
+  ],
+  banned: "",
+};
+
+function PriorityBadge({ rank, color }) {
+  return React.createElement("div", { style: {
+    background: color, color: "#fff", fontWeight: 900,
+    fontSize: rank === "★" ? 18 : 15,
+    width: 36, height: 36, borderRadius: 8,
+    display: "flex", alignItems: "center", justifyContent: "center",
+    flexShrink: 0, fontFamily: "'JetBrains Mono', monospace",
+  }}, rank);
+}
+
+function StatusPill({ text, type }) {
+  const colors = {
+    "必須": { bg: "#3d1010", border: "#8b2040", text: "#ff6b6b" },
+    "推奨": { bg: "#1a2a1a", border: "#2d5a3f", text: "#7dd3a0" },
+    "推奨（要確認）": { bg: "#2a2a10", border: "#5a5a2d", text: "#f5d56e" },
+    "要相談": { bg: "#2a1a2a", border: "#5a2d5a", text: "#d37dd3" },
+    "該当時必須": { bg: "#2a2010", border: "#5a4a2d", text: "#f5c56e" },
+  };
+  const c = colors[type] || colors["推奨"];
+  return React.createElement("span", { style: {
+    display: "inline-block", background: c.bg, border: "1px solid " + c.border,
+    color: c.text, fontSize: 10, fontWeight: 700, padding: "2px 8px",
+    borderRadius: 4, letterSpacing: 0.5,
+  }}, text);
+}
+
+function App() {
+  const [country, setCountry] = useState(null);
+  const [platform, setPlatform] = useState(null);
+  const [wizardActive, setWizardActive] = useState(false);
+  const [wizardStep, setWizardStep] = useState(0);
+  const [answers, setAnswers] = useState({});
+
+  const resetWizard = useCallback(() => {
+    setWizardActive(false); setWizardStep(0); setAnswers({});
+  }, []);
+  const startWizard = useCallback(() => {
+    setWizardActive(true); setWizardStep(0); setAnswers({});
+  }, []);
+
+  const countryObj = COUNTRIES.find(c => c.code === country);
+  const ngs = country ? (ngCarriers[country] || []) : [];
+  const items = country ? (itemRestrictions[country] || []) : [];
+  const actions = country ? (requiredActions[country] || []) : [];
+  const priority = country ? carrierPriority[country] : null;
+
+  const getWizardQuestions = () => {
+    const q = [];
+    if (items.length > 0) {
+      q.push({
+        id: "restricted", question: "商品は規制品に該当しますか？",
+        detail: items.map(i => "・" + i.item).join("\n"),
+        options: [
+          { label: "該当しない", value: "no" },
+          { label: "該当する → 業者制約を確認の上、要相談", value: "yes" },
+        ],
+      });
+    }
+    if (country === "MX") {
+      q.push({
+        id: "mxRemote", question: "配送先はソノラ州等のFedEx遠隔地/配送不可地域ですか？",
+        detail: "Ship&Coでエラーが出る場合は配送不可です。",
+        options: [
+          { label: "問題なし", value: "no" },
+          { label: "遠隔地/配送不可 → EMS検討", value: "yes" },
+          { label: "わからない → 確認後に判断", value: "unknown" },
+        ],
+      });
+    }
+    if (["AU", "SG"].includes(country)) {
+      q.push({
+        id: "epacket", question: "以下の5条件をすべて満たしますか？（eパケットライト判定）",
+        detail: "① 3辺合計90cm以下\n② 最長辺60cm以下\n③ 重量2kg以下\n④ 仕入額10,000円以下\n⑤ 到着期限まで10日以上",
+        options: [
+          { label: "すべて満たす → eパケットライト最安", value: "yes" },
+          { label: "1つでも満たさない", value: "no" },
+        ],
+      });
+    }
+    if (["CA", "AU"].includes(country)) {
+      q.push({
+        id: "remote", question: "配送先は遠隔地（Remote Area）ですか？",
+        detail: "Ship&Co/elogiで遠隔地加算が表示されるか確認。",
+        options: [
+          { label: "遠隔地ではない", value: "no" },
+          { label: "遠隔地 → ヤマトを優先比較", value: "yes" },
+          { label: "わからない → 確認後に判断", value: "unknown" },
+        ],
+      });
+    }
+    if (country === "MX") {
+      q.push({
+        id: "mxPrice", question: "申告額を800ペソ（≒US$50）以下に調整可能ですか？",
+        detail: "仕入額が安い場合、日本郵便で関税を回避できる可能性があります。",
+        options: [
+          { label: "はい → 日本郵便が有力", value: "yes" },
+          { label: "いいえ → FedExを優先", value: "no" },
+          { label: "わからない → 要相談", value: "unknown" },
+        ],
+      });
+    }
+    if (country === "US" && platform === "EBAY") {
+      q.push({
+        id: "ebayEconomy", question: "US$100以下 かつ Economy配送ですか？",
+        options: [
+          { label: "はい → SpeedPAK Economy候補", value: "yes" },
+          { label: "いいえ", value: "no" },
+        ],
+      });
+      q.push({
+        id: "originUS", question: "原産国はアメリカですか？（スコッティキャメロン、MLB/NBAトレカ等）",
+        detail: "原産国アメリカの場合、現状FedExからのみ発送可能",
+        options: [
+          { label: "はい → FedExで発送", value: "yes" },
+          { label: "いいえ", value: "no" },
+        ],
+      });
+    }
+    q.push({
+      id: "highValue", question: "高額商品（約3万円以上）ですか？",
+      detail: "紛失・破損リスクを考慮し、追跡・保険が強固な業者を優先。",
+      options: [
+        { label: "はい → 追跡・保険の強い業者を優先", value: "yes" },
+        { label: "いいえ", value: "no" },
+      ],
+    });
+    if (platform === "AMAZON") {
+      q.push({
+        id: "signature", question: "セラーセントラルに署名の記載がありますか？",
+        options: [
+          { label: "あり → 署名オプション付与", value: "yes" },
+          { label: "なし", value: "no" },
+        ],
+      });
+    }
+    if (platform === "EBAY") {
+      q.push({
+        id: "signatureEbay", question: "販売額はUS$750以上ですか？",
+        options: [
+          { label: "はい → 署名必須", value: "yes" },
+          { label: "いいえ", value: "no" },
+        ],
+      });
+    }
+    q.push({
+      id: "holiday", question: "11月〜1月のホリデーシーズンですか？",
+      detail: "国際郵便に遅延が出やすい時期。",
+      options: [
+        { label: "はい → クーリエ（FedEx等）優先", value: "yes" },
+        { label: "いいえ", value: "no" },
+      ],
+    });
+    return q;
+  };
+
+  const wizardQuestions = getWizardQuestions();
+  const currentQ = wizardQuestions[wizardStep];
+
+  const getRecommendation = () => {
+    if (!priority) return null;
+    const rec = { primary: null, secondary: null, notes: [], steps: null };
+    if (answers.restricted === "yes") {
+      rec.notes.push("⚠️ 規制品に該当 → 商品別の配送制約を確認して要相談");
+    }
+    if (answers.mxRemote === "yes") {
+      rec.primary = "EMS（日本郵便）";
+      rec.secondary = "FedEx遠隔地/配送不可のため";
+      rec.notes.push("段ボール裏に「Peso de la caja: ○○○○ g.」記載を忘れずに");
+      if (answers.highValue === "yes") rec.notes.push("💰 高額商品 → EMS損害賠償の引上げを検討");
+      if (answers.signature === "yes") rec.notes.push("✍️ EMSは署名が標準で含まれます");
+      if (answers.holiday === "yes") rec.notes.push("🎄 ホリデーシーズンだが遠隔地のためEMSしか選択肢なし → 遅延リスクありを認識");
+      return rec;
+    }
+    if (answers.epacket === "yes") {
+      rec.primary = "国際eパケットライト（最安）";
+      rec.secondary = "窓口持込が必要（集荷不可）";
+      if (answers.holiday === "yes") rec.notes.push("🎄 ホリデーシーズン → 遅延の可能性あり。期限に余裕がなければクーリエに切替");
+      return rec;
+    }
+    if (answers.ebayEconomy === "yes" && answers.originUS !== "yes") {
+      rec.primary = "SpeedPAK Economy（Orange Connex）";
+      rec.secondary = "一辺55.88cm超の場合はFedExと送料比較して安い方を選択";
+      rec.notes.push("郵便局 or ローソンへ持込");
+      return rec;
+    }
+    if (answers.originUS === "yes") {
+      rec.primary = "FedEx（原産国USAの場合Cpassでは不可）";
+      rec.notes.push("原産国を「USA」に設定して関税配慮");
+      if (answers.signatureEbay === "yes") rec.notes.push("✍️ US$750以上 → 署名必須");
+      return rec;
+    }
+    if (answers.mxPrice === "yes") {
+      rec.primary = "日本郵便（EMS / eパケット）を第一候補に";
+      rec.secondary = "申告額を800ペソ以下に調整して関税回避";
+      rec.notes.push("FedExとの送料差も確認して最終判断");
+      if (answers.highValue === "yes") rec.notes.push("💰 ただし高額商品 → FedExの方が安全な場合あり。送料と安全性を天秤にかけて判断");
+      return rec;
+    }
+    if (answers.remote === "yes") {
+      rec.primary = "ヤマト（遠隔地加算なし）を第一候補に";
+      rec.secondary = "Ship&Co/elogiで他社と送料比較した上で最終決定";
+      rec.notes.push("遠隔地料金を加味した比較が重要");
+      if (country === "AU") rec.notes.push("ヤマトは革製品NG・配送やや遅い（10日程度）");
+      return rec;
+    }
+    if (answers.holiday === "yes") rec.notes.push("🎄 ホリデーシーズン → 国際郵便は遅延リスクあり。多少高くてもFedEx / クーリエ優先");
+    if (answers.highValue === "yes") rec.notes.push("💰 高額商品 → EMS（保険付き）or FedEx / UPS を優先検討");
+    if (answers.signature === "yes") rec.notes.push("✍️ 署名オプションを付与（EMS/ヤマトは標準で含まれる）");
+    if (answers.signatureEbay === "yes") rec.notes.push("✍️ US$750以上 → 署名必須");
+    rec.primary = "Ship&Co + elogi で送料比較 → 以下の優先順位で検討";
+    rec.steps = priority.steps;
+    return rec;
+  };
+
+  const recommendation = wizardActive && wizardStep >= wizardQuestions.length ? getRecommendation() : null;
+
+  return (
+    <div>
+      {/* Header */}
+      <div style={{
+        background: "linear-gradient(180deg, #12121f 0%, #08080f 100%)",
+        borderBottom: "1px solid #1e1e30", padding: "20px 16px 14px",
+      }}>
+        <div style={{ maxWidth: 780, margin: "0 auto" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{
+              width: 36, height: 36, borderRadius: 8,
+              background: "linear-gradient(135deg, #e94560, #c23152)",
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
+            }}>📦</div>
+            <div>
+              <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#f0f0ff", letterSpacing: -0.5 }}>配送業者選択ガイド</h1>
+              <p style={{ fontSize: 11, color: "#666680", margin: 0 }}>合同会社ラサロ ｜ 素案 v1.1</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 780, margin: "0 auto", padding: "16px 16px 60px" }}>
+        {/* Country */}
+        <div style={{ fontSize: 11, fontWeight: 700, color: "#666680", textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 8 }}>配送先を選択</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 6, marginBottom: 16 }}>
+          {COUNTRIES.map(c => (
+            <button key={c.code} onClick={() => { setCountry(c.code); setPlatform(null); resetWizard(); }}
+              style={{
+                background: country === c.code ? "linear-gradient(135deg, #e94560, #a8203a)" : "#12121f",
+                border: country === c.code ? "1.5px solid #e94560" : "1px solid #1e1e30",
+                borderRadius: 8, padding: "8px 6px", color: "#e0e0ec", cursor: "pointer",
+                fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center",
+                justifyContent: "center", gap: 5,
+              }}>{c.emoji} {c.name}</button>
+          ))}
+        </div>
+
+        {/* Platform */}
+        {country && (
+          <React.Fragment>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#666680", textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 8 }}>プラットフォーム</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+              {PLATFORMS.map(p => (
+                <button key={p.code} onClick={() => { setPlatform(p.code); resetWizard(); }}
+                  style={{
+                    background: platform === p.code ? "linear-gradient(135deg, #533483, #3c1f6e)" : "#12121f",
+                    border: platform === p.code ? "1.5px solid #533483" : "1px solid #1e1e30",
+                    borderRadius: 8, padding: "8px 20px", color: "#e0e0ec", cursor: "pointer",
+                    fontSize: 13, fontWeight: 600,
+                  }}>{p.name}</button>
+              ))}
+            </div>
+          </React.Fragment>
+        )}
+
+        {country && platform && (
+          <React.Fragment>
+            {/* NG */}
+            {ngs.length > 0 && (
+              <div style={{ background: "#1a0a0a", border: "1px solid #3d1515", borderRadius: 10, padding: 14, marginBottom: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#e94560", marginBottom: 6 }}>⛔ {countryObj && countryObj.name}向け — 使用禁止</div>
+                {ngs.map((n, i) => (
+                  <div key={i} style={{ fontSize: 12, color: "#cc8888", marginBottom: 2, lineHeight: 1.5 }}>
+                    <span style={{ display: "inline-block", background: "#3d1515", padding: "1px 6px", borderRadius: 3, fontWeight: 700, fontSize: 11, marginRight: 6 }}>{n.name}</span>
+                    {n.reason}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Actions */}
+            {actions.length > 0 && (
+              <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 14, marginBottom: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#f5d56e", marginBottom: 8 }}>📝 {countryObj && countryObj.name}向け — 必須・推奨アクション</div>
+                {actions.map((a, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "7px 0", borderBottom: i < actions.length - 1 ? "1px solid #1a1a2e" : "none" }}>
+                    <StatusPill text={a.priority} type={a.priority} />
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: "#d0d0e0" }}>{a.label}</div>
+                      <div style={{ fontSize: 11, color: "#888", lineHeight: 1.4, marginTop: 1 }}>{a.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Priority */}
+            {priority && (
+              <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 14, marginBottom: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#7dd3a0", marginBottom: 10 }}>🚚 {priority.title}</div>
+                {priority.steps.map((s, i) => (
+                  <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "9px 0", borderBottom: i < priority.steps.length - 1 ? "1px solid #1a1a2e" : "none" }}>
+                    <PriorityBadge rank={s.rank} color={s.color} />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#e0e0ec" }}>{s.carrier}</div>
+                      <div style={{ fontSize: 11, color: "#aaa", lineHeight: 1.4, marginTop: 2 }}>{s.condition}</div>
+                      {s.notes && <div style={{ fontSize: 11, color: "#666", lineHeight: 1.4, marginTop: 1 }}>{s.notes}</div>}
+                    </div>
+                  </div>
+                ))}
+                {priority.banned && <div style={{ fontSize: 11, color: "#cc6666", marginTop: 8, fontWeight: 600 }}>⛔ {priority.banned}</div>}
+              </div>
+            )}
+
+            {/* Wizard */}
+            <div style={{ background: "linear-gradient(135deg, #0f1520, #0a1018)", border: "2px solid #1a3050", borderRadius: 12, padding: 16, marginBottom: 12 }}>
+              {!wizardActive ? (
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#6ec8f0", marginBottom: 6 }}>🧭 配送業者 決定ウィザード</div>
+                  <div style={{ fontSize: 12, color: "#6688aa", marginBottom: 14, lineHeight: 1.5 }}>質問に順番に答えると、条件に応じた最適な配送業者候補が表示されます。</div>
+                  <button onClick={startWizard} style={{ background: "linear-gradient(135deg, #1a6090, #104060)", border: "1px solid #2a80b0", borderRadius: 8, padding: "10px 32px", color: "#c0e8ff", cursor: "pointer", fontSize: 14, fontWeight: 700 }}>判断をはじめる →</button>
+                </div>
+              ) : recommendation ? (
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: "#6ec8f0", marginBottom: 12, textAlign: "center" }}>✅ 推奨結果</div>
+                  <div style={{ background: "#0a1a10", border: "2px solid #1a5030", borderRadius: 10, padding: 16, marginBottom: 10, textAlign: "center" }}>
+                    <div style={{ fontSize: 11, color: "#5a9a7a", fontWeight: 600, marginBottom: 4 }}>推奨配送業者</div>
+                    <div style={{ fontSize: 17, fontWeight: 800, color: "#7dd3a0", lineHeight: 1.4 }}>{recommendation.primary}</div>
+                    {recommendation.secondary && <div style={{ fontSize: 12, color: "#8ab8a0", marginTop: 6 }}>{recommendation.secondary}</div>}
+                  </div>
+                  {recommendation.steps && (
+                    <div style={{ marginBottom: 10 }}>
+                      {recommendation.steps.map((s, i) => (
+                        <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "7px 0", borderBottom: i < recommendation.steps.length - 1 ? "1px solid #1a2a3a" : "none" }}>
+                          <PriorityBadge rank={s.rank} color={s.color} />
+                          <div>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: "#d0e0ec" }}>{s.carrier}</div>
+                            <div style={{ fontSize: 11, color: "#8899aa", lineHeight: 1.4 }}>{s.condition}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {recommendation.notes.length > 0 && (
+                    <div style={{ background: "#101520", borderRadius: 8, padding: 10, marginBottom: 10 }}>
+                      {recommendation.notes.map((n, i) => <div key={i} style={{ fontSize: 12, color: "#8899bb", lineHeight: 1.5, marginBottom: 2 }}>{n}</div>)}
+                    </div>
+                  )}
+                  <div style={{ background: "#1a1a10", border: "1px solid #3a3a20", borderRadius: 8, padding: 10, fontSize: 12, color: "#aa9960", lineHeight: 1.5, marginBottom: 10 }}>
+                    💡 最終決定は Ship&Co + elogi で送料を比較した上で行ってください。<br />迷ったらチャットワークで相談テンプレートを使って報告。
+                  </div>
+                  <button onClick={resetWizard} style={{ background: "#1a2030", border: "1px solid #2a3050", borderRadius: 6, padding: "8px 20px", color: "#6688aa", cursor: "pointer", fontSize: 12, fontWeight: 600, width: "100%" }}>もう一度やり直す</button>
+                </div>
+              ) : currentQ ? (
+                <div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                    <div style={{ fontSize: 11, color: "#4a6a8a", fontWeight: 600 }}>質問 {wizardStep + 1} / {wizardQuestions.length}</div>
+                    <button onClick={resetWizard} style={{ background: "transparent", border: "none", color: "#4a6a8a", cursor: "pointer", fontSize: 11 }}>リセット</button>
+                  </div>
+                  <div style={{ background: "#0a1520", borderRadius: 8, padding: 14, marginBottom: 12 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "#c0e0ff", lineHeight: 1.5, marginBottom: 6 }}>{currentQ.question}</div>
+                    {currentQ.detail && <div style={{ fontSize: 11, color: "#6688aa", lineHeight: 1.5, whiteSpace: "pre-line" }}>{currentQ.detail}</div>}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {currentQ.options.map((opt, i) => (
+                      <button key={i} onClick={() => { setAnswers(prev => ({...prev, [currentQ.id]: opt.value})); setWizardStep(prev => prev + 1); }}
+                        style={{ background: "#101828", border: "1px solid #1a3050", borderRadius: 8, padding: "10px 14px", color: "#b0c8e0", cursor: "pointer", fontSize: 13, fontWeight: 500, textAlign: "left" }}
+                        onMouseOver={e => { e.currentTarget.style.background = "#152238"; }}
+                        onMouseOut={e => { e.currentTarget.style.background = "#101828"; }}
+                      >{opt.label}</button>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 14, height: 3, background: "#1a2030", borderRadius: 2 }}>
+                    <div style={{ height: "100%", borderRadius: 2, background: "linear-gradient(90deg, #1a6090, #6ec8f0)", width: (wizardStep / wizardQuestions.length * 100) + "%", transition: "width 0.3s" }} />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Item restrictions */}
+            {items.length > 0 && (
+              <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 14, marginBottom: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#f5a623", marginBottom: 8 }}>⚠️ 商品別の配送制約（{countryObj && countryObj.name}向け）</div>
+                {items.map((r, i) => (
+                  <div key={i} style={{ background: "#08080f", borderRadius: 6, padding: "8px 12px", marginBottom: 4, fontSize: 12, lineHeight: 1.5 }}>
+                    <span style={{ color: "#f5a623", fontWeight: 700 }}>{r.item}</span><br />
+                    <span style={{ color: "#cc6666" }}>NG: {r.ng}</span>{" → "}
+                    <span style={{ color: "#7dd3a0" }}>{r.use}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </React.Fragment>
+        )}
+
+        {/* Overview */}
+        {!country && (
+          <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 16, marginTop: 4 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "#f5a623", marginBottom: 10 }}>配送業者選択の全体フロー</div>
+            <div style={{ fontSize: 13, color: "#ccc", lineHeight: 2 }}>
+              {["① 送れないもの・規制品チェック → 商品が配送可能か確認",
+                "② 国別の禁止業者を除外 → MX: DHL/ヤマトNG、CA: DHL NG",
+                "③ eパケット判定（AU/SG）→ 5条件すべて満たせば最安",
+                "④ Ship&Co + elogi で送料比較 → 遠隔地加算の有無も確認",
+                "⑤ 遠隔地料金が発生 → ヤマトも比較（遠隔地加算なし）",
+                "⑥ 最安業者で発送 → 迷ったらチャットワークで相談"
+              ].map((s, i) => <div key={i}>{s}</div>)}
+            </div>
+          </div>
+        )}
+
+        <div style={{ textAlign: "center", fontSize: 10, color: "#3a3a50", marginTop: 24, lineHeight: 1.6 }}>
+          合同会社ラサロ ｜ 配送業者選択ガイド 素案 v1.1<br />
+          ※ 本資料は素案です。実運用前にチームでレビューしてください。<br />
+          判断に迷う場合は必ずチャットワークで相談。
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
