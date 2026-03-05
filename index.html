@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: #08080f; color: #e0e0ec; font-family: 'Noto Sans JP','Hiragino Kaku Gothic ProN',-apple-system,sans-serif; }
+  body { background: #ffffff; color: #1a1a2e; font-family: 'Noto Sans JP','Hiragino Kaku Gothic ProN',-apple-system,sans-serif; }
   button { font-family: inherit; }
   #root { min-height: 100vh; }
 </style>
@@ -18,6 +18,34 @@
 <div id="root"></div>
 <script type="text/babel">
 const { useState, useCallback } = React;
+
+/* ========== BRAND COLORS ========== */
+const C = {
+  navy: "#1b2a4a",
+  navyLight: "#2c3e6b",
+  navyPale: "#e8ecf4",
+  red: "#c0392b",
+  redLight: "#e74c3c",
+  redPale: "#fdecea",
+  white: "#ffffff",
+  bg: "#ffffff",
+  bgSoft: "#f7f8fb",
+  bgCard: "#ffffff",
+  text: "#1a1a2e",
+  textSub: "#555566",
+  textMuted: "#888899",
+  border: "#dde1ea",
+  borderLight: "#eef0f5",
+  green: "#1a7a4a",
+  greenPale: "#e6f5ed",
+  greenText: "#15633b",
+  purple: "#5b3a8a",
+  purplePale: "#f0ebf7",
+  orange: "#d35400",
+  orangePale: "#fef5ec",
+  yellow: "#b8860b",
+  yellowPale: "#fdf8e8",
+};
 
 const COUNTRIES = [
   { code: "MX", name: "メキシコ", emoji: "🇲🇽" },
@@ -97,49 +125,49 @@ const carrierPriority = {
   MX: {
     title: "メキシコ向け 配送業者の優先順位",
     steps: [
-      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "高額商品 or 確実性が必要な場合", notes: "DDP設定推奨（要確認）。ソノラ州等の遠隔地は配送不可の場合あり", color: "#e94560" },
-      { rank: 2, carrier: "EMS（日本郵便）", condition: "仕入額が安い場合 / FedEx配送不可地域 / フィギュア以外の規制品", notes: "申告額を800ペソ以下に調整可能なら関税回避。ソノラ州等のFedEx遠隔地向け", color: "#e67e22" },
-      { rank: 3, carrier: "国際eパケットライト", condition: "小型・軽量・安価で到着期限に余裕がある場合", notes: "5条件すべて満たす場合のみ", color: "#27ae60" },
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "高額商品 or 確実性が必要な場合", notes: "DDP設定推奨（要確認）。ソノラ州等の遠隔地は配送不可の場合あり", color: C.red },
+      { rank: 2, carrier: "EMS（日本郵便）", condition: "仕入額が安い場合 / FedEx配送不可地域 / フィギュア以外の規制品", notes: "申告額を800ペソ以下に調整可能なら関税回避。ソノラ州等のFedEx遠隔地向け", color: C.orange },
+      { rank: 3, carrier: "国際eパケットライト", condition: "小型・軽量・安価で到着期限に余裕がある場合", notes: "5条件すべて満たす場合のみ", color: C.green },
     ],
     banned: "DHL × ヤマト ×",
   },
   US: {
     title: "アメリカ向け 配送業者の優先順位",
     steps: [
-      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "基本はFedExを第一候補に", notes: "10桁HTSコード必須。Pak利用で実重量計算（お得）", color: "#e94560" },
-      { rank: 2, carrier: "elogi UPS", condition: "FedExより安い場合", notes: "個人宅手数料220円を加味して比較", color: "#533483" },
-      { rank: 3, carrier: "EMS / DHL", condition: "上記より安い場合 or 特殊事情", notes: "DHLは液体系・電池系に厳しい", color: "#e67e22" },
-      { rank: "-", carrier: "Orange Connex（eBay限定）", condition: "eBay × US$100以下 × Economy配送", notes: "一辺55.88cm超は高額手数料 → FedExと比較", color: "#3498db" },
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "基本はFedExを第一候補に", notes: "10桁HTSコード必須。Pak利用で実重量計算（お得）", color: C.red },
+      { rank: 2, carrier: "elogi UPS", condition: "FedExより安い場合", notes: "個人宅手数料220円を加味して比較", color: C.purple },
+      { rank: 3, carrier: "EMS / DHL", condition: "上記より安い場合 or 特殊事情", notes: "DHLは液体系・電池系に厳しい", color: C.orange },
+      { rank: "-", carrier: "Orange Connex（eBay限定）", condition: "eBay × US$100以下 × Economy配送", notes: "一辺55.88cm超は高額手数料 → FedExと比較", color: C.navyLight },
     ],
     banned: "",
   },
   CA: {
     title: "カナダ向け 配送業者の優先順位",
     steps: [
-      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "基本はFedExを第一候補に", notes: "DDP設定推奨。遠隔地料金（2,600円）に注意", color: "#e94560" },
-      { rank: 2, carrier: "ヤマト（国際宅急便）", condition: "遠隔地料金が発生する場合に有力", notes: "遠隔地加算なし。署名標準。60サイズ2,800円〜", color: "#3498db" },
-      { rank: 3, carrier: "elogi UPS", condition: "FedEx/ヤマトより安い場合", notes: "個人宅手数料220円を加味して比較", color: "#533483" },
-      { rank: 4, carrier: "EMS", condition: "上記より安い場合 or 特殊事情", notes: "署名標準。損害賠償2万円まで付帯", color: "#e67e22" },
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "基本はFedExを第一候補に", notes: "DDP設定推奨。遠隔地料金（2,600円）に注意", color: C.red },
+      { rank: 2, carrier: "ヤマト（国際宅急便）", condition: "遠隔地料金が発生する場合に有力", notes: "遠隔地加算なし。署名標準。60サイズ2,800円〜", color: C.navyLight },
+      { rank: 3, carrier: "elogi UPS", condition: "FedEx/ヤマトより安い場合", notes: "個人宅手数料220円を加味して比較", color: C.purple },
+      { rank: 4, carrier: "EMS", condition: "上記より安い場合 or 特殊事情", notes: "署名標準。損害賠償2万円まで付帯", color: C.orange },
     ],
     banned: "DHL ×",
   },
   AU: {
     title: "オーストラリア向け 配送業者の優先順位",
     steps: [
-      { rank: "★", carrier: "国際eパケットライト", condition: "5条件すべて満たす場合（最安）", notes: "3辺90cm以下/最長辺60cm以下/2kg以下/仕入1万円以下/期限10日以上", color: "#27ae60" },
-      { rank: 1, carrier: "elogi UPS Saver / Expedited", condition: "eパケット条件外 → elogiで最安の場合が多い", notes: "個人宅手数料220円を加味して比較", color: "#533483" },
-      { rank: 2, carrier: "FedEx（elogi / Ship&Co）", condition: "UPSより安い場合", notes: "遠隔地料金（2,600円）に注意", color: "#e94560" },
-      { rank: 3, carrier: "ヤマト（国際宅急便）", condition: "遠隔地料金が発生する場合に有力", notes: "遠隔地加算なし。ただし革製品はNG。配送やや遅い（10日程度）", color: "#3498db" },
-      { rank: 4, carrier: "EMS", condition: "高額商品（保険付き） or P.O.Box宛", notes: "最長辺1.05m以内。損害賠償付帯可。署名標準", color: "#e67e22" },
+      { rank: "★", carrier: "国際eパケットライト", condition: "5条件すべて満たす場合（最安）", notes: "3辺90cm以下/最長辺60cm以下/2kg以下/仕入1万円以下/期限10日以上", color: C.green },
+      { rank: 1, carrier: "elogi UPS Saver / Expedited", condition: "eパケット条件外 → elogiで最安の場合が多い", notes: "個人宅手数料220円を加味して比較", color: C.purple },
+      { rank: 2, carrier: "FedEx（elogi / Ship&Co）", condition: "UPSより安い場合", notes: "遠隔地料金（2,600円）に注意", color: C.red },
+      { rank: 3, carrier: "ヤマト（国際宅急便）", condition: "遠隔地料金が発生する場合に有力", notes: "遠隔地加算なし。ただし革製品はNG。配送やや遅い（10日程度）", color: C.navyLight },
+      { rank: 4, carrier: "EMS", condition: "高額商品（保険付き） or P.O.Box宛", notes: "最長辺1.05m以内。損害賠償付帯可。署名標準", color: C.orange },
     ],
     banned: "",
   },
   SG: {
     title: "シンガポール向け 配送業者の優先順位",
     steps: [
-      { rank: "★", carrier: "国際eパケットライト", condition: "5条件すべて満たす場合（最安）", notes: "3辺90cm以下/最長辺60cm以下/2kg以下/仕入1万円以下/期限10日以上", color: "#27ae60" },
-      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "アジア向けに強い", notes: "Pak利用で実重量計算", color: "#e94560" },
-      { rank: 2, carrier: "EMS / elogi UPS", condition: "FedExより安い場合", notes: "送料比較して最安を選択", color: "#e67e22" },
+      { rank: "★", carrier: "国際eパケットライト", condition: "5条件すべて満たす場合（最安）", notes: "3辺90cm以下/最長辺60cm以下/2kg以下/仕入1万円以下/期限10日以上", color: C.green },
+      { rank: 1, carrier: "FedEx（elogi / Ship&Co）", condition: "アジア向けに強い", notes: "Pak利用で実重量計算", color: C.red },
+      { rank: 2, carrier: "EMS / elogi UPS", condition: "FedExより安い場合", notes: "送料比較して最安を選択", color: C.orange },
     ],
     banned: "",
   },
@@ -150,36 +178,36 @@ carrierPriority.ID = { ...carrierPriority.SG, title: "インドネシア向け �
 carrierPriority.OTHER = {
   title: "その他の国向け 配送業者の優先順位",
   steps: [
-    { rank: 1, carrier: "FedEx / DHL / UPS", condition: "Ship&Co + elogi で最安を選択", notes: "遠隔地料金がある場合はヤマトも比較", color: "#e94560" },
-    { rank: 2, carrier: "EMS", condition: "上記より安い場合 or 署名・保険が必要", notes: "", color: "#e67e22" },
-    { rank: 3, carrier: "ヤマト", condition: "遠隔地料金が発生する場合", notes: "遠隔地加算なし", color: "#3498db" },
+    { rank: 1, carrier: "FedEx / DHL / UPS", condition: "Ship&Co + elogi で最安を選択", notes: "遠隔地料金がある場合はヤマトも比較", color: C.red },
+    { rank: 2, carrier: "EMS", condition: "上記より安い場合 or 署名・保険が必要", notes: "", color: C.orange },
+    { rank: 3, carrier: "ヤマト", condition: "遠隔地料金が発生する場合", notes: "遠隔地加算なし", color: C.navyLight },
   ],
   banned: "",
 };
 
 function PriorityBadge({ rank, color }) {
   return React.createElement("div", { style: {
-    background: color, color: "#fff", fontWeight: 900,
-    fontSize: rank === "★" ? 18 : 15,
-    width: 36, height: 36, borderRadius: 8,
+    background: color, color: "#fff", fontWeight: 800,
+    fontSize: rank === "★" ? 20 : 16,
+    width: 40, height: 40, borderRadius: 10,
     display: "flex", alignItems: "center", justifyContent: "center",
-    flexShrink: 0, fontFamily: "'JetBrains Mono', monospace",
+    flexShrink: 0,
   }}, rank);
 }
 
 function StatusPill({ text, type }) {
   const colors = {
-    "必須": { bg: "#3d1010", border: "#8b2040", text: "#ff6b6b" },
-    "推奨": { bg: "#1a2a1a", border: "#2d5a3f", text: "#7dd3a0" },
-    "推奨（要確認）": { bg: "#2a2a10", border: "#5a5a2d", text: "#f5d56e" },
-    "要相談": { bg: "#2a1a2a", border: "#5a2d5a", text: "#d37dd3" },
-    "該当時必須": { bg: "#2a2010", border: "#5a4a2d", text: "#f5c56e" },
+    "必須": { bg: C.redPale, border: C.red, text: C.red },
+    "推奨": { bg: C.greenPale, border: C.green, text: C.greenText },
+    "推奨（要確認）": { bg: C.yellowPale, border: C.yellow, text: C.yellow },
+    "要相談": { bg: C.purplePale, border: C.purple, text: C.purple },
+    "該当時必須": { bg: C.orangePale, border: C.orange, text: C.orange },
   };
   const c = colors[type] || colors["推奨"];
   return React.createElement("span", { style: {
     display: "inline-block", background: c.bg, border: "1px solid " + c.border,
-    color: c.text, fontSize: 10, fontWeight: 700, padding: "2px 8px",
-    borderRadius: 4, letterSpacing: 0.5,
+    color: c.text, fontSize: 12, fontWeight: 700, padding: "3px 10px",
+    borderRadius: 5, letterSpacing: 0.5, whiteSpace: "nowrap",
   }}, text);
 }
 
@@ -318,12 +346,9 @@ function App() {
   const getRecommendation = () => {
     if (!priority) return null;
     const rec = { primary: null, secondary: null, notes: [], steps: null };
-    if (answers.restricted === "yes") {
-      rec.notes.push("⚠️ 規制品に該当 → 商品別の配送制約を確認して要相談");
-    }
+    if (answers.restricted === "yes") rec.notes.push("⚠️ 規制品に該当 → 商品別の配送制約を確認して要相談");
     if (answers.mxRemote === "yes") {
-      rec.primary = "EMS（日本郵便）";
-      rec.secondary = "FedEx遠隔地/配送不可のため";
+      rec.primary = "EMS（日本郵便）"; rec.secondary = "FedEx遠隔地/配送不可のため";
       rec.notes.push("段ボール裏に「Peso de la caja: ○○○○ g.」記載を忘れずに");
       if (answers.highValue === "yes") rec.notes.push("💰 高額商品 → EMS損害賠償の引上げを検討");
       if (answers.signature === "yes") rec.notes.push("✍️ EMSは署名が標準で含まれます");
@@ -331,82 +356,68 @@ function App() {
       return rec;
     }
     if (answers.epacket === "yes") {
-      rec.primary = "国際eパケットライト（最安）";
-      rec.secondary = "窓口持込が必要（集荷不可）";
+      rec.primary = "国際eパケットライト（最安）"; rec.secondary = "窓口持込が必要（集荷不可）";
       if (answers.holiday === "yes") rec.notes.push("🎄 ホリデーシーズン → 遅延の可能性あり。期限に余裕がなければクーリエに切替");
       return rec;
     }
     if (answers.ebayEconomy === "yes" && answers.originUS !== "yes") {
-      rec.primary = "SpeedPAK Economy（Orange Connex）";
-      rec.secondary = "一辺55.88cm超の場合はFedExと送料比較して安い方を選択";
-      rec.notes.push("郵便局 or ローソンへ持込");
-      return rec;
+      rec.primary = "SpeedPAK Economy（Orange Connex）"; rec.secondary = "一辺55.88cm超の場合はFedExと送料比較して安い方を選択";
+      rec.notes.push("郵便局 or ローソンへ持込"); return rec;
     }
     if (answers.originUS === "yes") {
-      rec.primary = "FedEx（原産国USAの場合Cpassでは不可）";
-      rec.notes.push("原産国を「USA」に設定して関税配慮");
-      if (answers.signatureEbay === "yes") rec.notes.push("✍️ US$750以上 → 署名必須");
-      return rec;
+      rec.primary = "FedEx（原産国USAの場合Cpassでは不可）"; rec.notes.push("原産国を「USA」に設定して関税配慮");
+      if (answers.signatureEbay === "yes") rec.notes.push("✍️ US$750以上 → 署名必須"); return rec;
     }
     if (answers.mxPrice === "yes") {
-      rec.primary = "日本郵便（EMS / eパケット）を第一候補に";
-      rec.secondary = "申告額を800ペソ以下に調整して関税回避";
+      rec.primary = "日本郵便（EMS / eパケット）を第一候補に"; rec.secondary = "申告額を800ペソ以下に調整して関税回避";
       rec.notes.push("FedExとの送料差も確認して最終判断");
-      if (answers.highValue === "yes") rec.notes.push("💰 ただし高額商品 → FedExの方が安全な場合あり。送料と安全性を天秤にかけて判断");
-      return rec;
+      if (answers.highValue === "yes") rec.notes.push("💰 ただし高額商品 → FedExの方が安全な場合あり"); return rec;
     }
     if (answers.remote === "yes") {
-      rec.primary = "ヤマト（遠隔地加算なし）を第一候補に";
-      rec.secondary = "Ship&Co/elogiで他社と送料比較した上で最終決定";
+      rec.primary = "ヤマト（遠隔地加算なし）を第一候補に"; rec.secondary = "Ship&Co/elogiで他社と送料比較した上で最終決定";
       rec.notes.push("遠隔地料金を加味した比較が重要");
-      if (country === "AU") rec.notes.push("ヤマトは革製品NG・配送やや遅い（10日程度）");
-      return rec;
+      if (country === "AU") rec.notes.push("ヤマトは革製品NG・配送やや遅い（10日程度）"); return rec;
     }
     if (answers.holiday === "yes") rec.notes.push("🎄 ホリデーシーズン → 国際郵便は遅延リスクあり。多少高くてもFedEx / クーリエ優先");
     if (answers.highValue === "yes") rec.notes.push("💰 高額商品 → EMS（保険付き）or FedEx / UPS を優先検討");
     if (answers.signature === "yes") rec.notes.push("✍️ 署名オプションを付与（EMS/ヤマトは標準で含まれる）");
     if (answers.signatureEbay === "yes") rec.notes.push("✍️ US$750以上 → 署名必須");
-    rec.primary = "Ship&Co + elogi で送料比較 → 以下の優先順位で検討";
-    rec.steps = priority.steps;
+    rec.primary = "Ship&Co + elogi で送料比較 → 以下の優先順位で検討"; rec.steps = priority.steps;
     return rec;
   };
 
   const recommendation = wizardActive && wizardStep >= wizardQuestions.length ? getRecommendation() : null;
 
+  /* ========== STYLES ========== */
+  const card = { background: C.bgCard, border: "1px solid " + C.border, borderRadius: 12, padding: 18, marginBottom: 14, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" };
+  const sectionLabel = { fontSize: 13, fontWeight: 700, color: C.textMuted, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 };
+
   return (
     <div>
       {/* Header */}
-      <div style={{
-        background: "linear-gradient(180deg, #12121f 0%, #08080f 100%)",
-        borderBottom: "1px solid #1e1e30", padding: "20px 16px 14px",
-      }}>
-        <div style={{ maxWidth: 780, margin: "0 auto" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: 8,
-              background: "linear-gradient(135deg, #e94560, #c23152)",
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
-            }}>📦</div>
-            <div>
-              <h1 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "#f0f0ff", letterSpacing: -0.5 }}>配送業者選択ガイド</h1>
-              <p style={{ fontSize: 11, color: "#666680", margin: 0 }}>合同会社ラサロ ｜ 素案 v1.1</p>
-            </div>
+      <div style={{ background: C.navy, padding: "22px 20px 18px" }}>
+        <div style={{ maxWidth: 820, margin: "0 auto", display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ width: 42, height: 42, borderRadius: 10, background: C.red, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>📦</div>
+          <div>
+            <h1 style={{ fontSize: 21, fontWeight: 800, color: C.white, letterSpacing: -0.5 }}>配送業者選択ガイド</h1>
+            <p style={{ fontSize: 12, color: "rgba(255,255,255,0.55)", margin: 0 }}>合同会社ラサロ ｜ 素案 v1.1</p>
           </div>
         </div>
       </div>
 
-      <div style={{ maxWidth: 780, margin: "0 auto", padding: "16px 16px 60px" }}>
+      <div style={{ maxWidth: 820, margin: "0 auto", padding: "20px 18px 60px" }}>
         {/* Country */}
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#666680", textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 8 }}>配送先を選択</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 6, marginBottom: 16 }}>
+        <div style={sectionLabel}>配送先を選択</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 8, marginBottom: 18 }}>
           {COUNTRIES.map(c => (
             <button key={c.code} onClick={() => { setCountry(c.code); setPlatform(null); resetWizard(); }}
               style={{
-                background: country === c.code ? "linear-gradient(135deg, #e94560, #a8203a)" : "#12121f",
-                border: country === c.code ? "1.5px solid #e94560" : "1px solid #1e1e30",
-                borderRadius: 8, padding: "8px 6px", color: "#e0e0ec", cursor: "pointer",
-                fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center",
-                justifyContent: "center", gap: 5,
+                background: country === c.code ? C.navy : C.white,
+                border: country === c.code ? "2px solid " + C.navy : "1px solid " + C.border,
+                borderRadius: 10, padding: "10px 8px", color: country === c.code ? C.white : C.text,
+                cursor: "pointer", fontSize: 14, fontWeight: 600,
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+                transition: "all 0.15s",
               }}>{c.emoji} {c.name}</button>
           ))}
         </div>
@@ -414,15 +425,15 @@ function App() {
         {/* Platform */}
         {country && (
           <React.Fragment>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#666680", textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 8 }}>プラットフォーム</div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+            <div style={sectionLabel}>プラットフォーム</div>
+            <div style={{ display: "flex", gap: 10, marginBottom: 22 }}>
               {PLATFORMS.map(p => (
                 <button key={p.code} onClick={() => { setPlatform(p.code); resetWizard(); }}
                   style={{
-                    background: platform === p.code ? "linear-gradient(135deg, #533483, #3c1f6e)" : "#12121f",
-                    border: platform === p.code ? "1.5px solid #533483" : "1px solid #1e1e30",
-                    borderRadius: 8, padding: "8px 20px", color: "#e0e0ec", cursor: "pointer",
-                    fontSize: 13, fontWeight: 600,
+                    background: platform === p.code ? C.red : C.white,
+                    border: platform === p.code ? "2px solid " + C.red : "1px solid " + C.border,
+                    borderRadius: 10, padding: "10px 28px", color: platform === p.code ? C.white : C.text,
+                    cursor: "pointer", fontSize: 15, fontWeight: 600, transition: "all 0.15s",
                   }}>{p.name}</button>
               ))}
             </div>
@@ -433,11 +444,11 @@ function App() {
           <React.Fragment>
             {/* NG */}
             {ngs.length > 0 && (
-              <div style={{ background: "#1a0a0a", border: "1px solid #3d1515", borderRadius: 10, padding: 14, marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#e94560", marginBottom: 6 }}>⛔ {countryObj && countryObj.name}向け — 使用禁止</div>
+              <div style={{ ...card, background: C.redPale, borderColor: C.red }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: C.red, marginBottom: 8 }}>⛔ {countryObj && countryObj.name}向け — 使用禁止</div>
                 {ngs.map((n, i) => (
-                  <div key={i} style={{ fontSize: 12, color: "#cc8888", marginBottom: 2, lineHeight: 1.5 }}>
-                    <span style={{ display: "inline-block", background: "#3d1515", padding: "1px 6px", borderRadius: 3, fontWeight: 700, fontSize: 11, marginRight: 6 }}>{n.name}</span>
+                  <div key={i} style={{ fontSize: 14, color: "#6b2020", marginBottom: 3, lineHeight: 1.6 }}>
+                    <span style={{ display: "inline-block", background: C.red, color: C.white, padding: "2px 8px", borderRadius: 4, fontWeight: 700, fontSize: 12, marginRight: 8 }}>{n.name}</span>
                     {n.reason}
                   </div>
                 ))}
@@ -446,14 +457,14 @@ function App() {
 
             {/* Actions */}
             {actions.length > 0 && (
-              <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 14, marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#f5d56e", marginBottom: 8 }}>📝 {countryObj && countryObj.name}向け — 必須・推奨アクション</div>
+              <div style={card}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: C.navy, marginBottom: 10 }}>📝 {countryObj && countryObj.name}向け — 必須・推奨アクション</div>
                 {actions.map((a, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8, padding: "7px 0", borderBottom: i < actions.length - 1 ? "1px solid #1a1a2e" : "none" }}>
+                  <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 0", borderBottom: i < actions.length - 1 ? "1px solid " + C.borderLight : "none" }}>
                     <StatusPill text={a.priority} type={a.priority} />
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: "#d0d0e0" }}>{a.label}</div>
-                      <div style={{ fontSize: 11, color: "#888", lineHeight: 1.4, marginTop: 1 }}>{a.desc}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{a.label}</div>
+                      <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.5, marginTop: 2 }}>{a.desc}</div>
                     </div>
                   </div>
                 ))}
@@ -462,82 +473,90 @@ function App() {
 
             {/* Priority */}
             {priority && (
-              <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 14, marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#7dd3a0", marginBottom: 10 }}>🚚 {priority.title}</div>
+              <div style={card}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: C.green, marginBottom: 12 }}>🚚 {priority.title}</div>
                 {priority.steps.map((s, i) => (
-                  <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "9px 0", borderBottom: i < priority.steps.length - 1 ? "1px solid #1a1a2e" : "none" }}>
+                  <div key={i} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "10px 0", borderBottom: i < priority.steps.length - 1 ? "1px solid " + C.borderLight : "none" }}>
                     <PriorityBadge rank={s.rank} color={s.color} />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#e0e0ec" }}>{s.carrier}</div>
-                      <div style={{ fontSize: 11, color: "#aaa", lineHeight: 1.4, marginTop: 2 }}>{s.condition}</div>
-                      {s.notes && <div style={{ fontSize: 11, color: "#666", lineHeight: 1.4, marginTop: 1 }}>{s.notes}</div>}
+                      <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{s.carrier}</div>
+                      <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.5, marginTop: 3 }}>{s.condition}</div>
+                      {s.notes && <div style={{ fontSize: 12, color: C.textMuted, lineHeight: 1.5, marginTop: 2 }}>{s.notes}</div>}
                     </div>
                   </div>
                 ))}
-                {priority.banned && <div style={{ fontSize: 11, color: "#cc6666", marginTop: 8, fontWeight: 600 }}>⛔ {priority.banned}</div>}
+                {priority.banned && <div style={{ fontSize: 13, color: C.red, marginTop: 10, fontWeight: 600 }}>⛔ {priority.banned}</div>}
               </div>
             )}
 
             {/* Wizard */}
-            <div style={{ background: "linear-gradient(135deg, #0f1520, #0a1018)", border: "2px solid #1a3050", borderRadius: 12, padding: 16, marginBottom: 12 }}>
+            <div style={{ ...card, background: C.navyPale, borderColor: C.navyLight, border: "2px solid " + C.navyLight }}>
               {!wizardActive ? (
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: "#6ec8f0", marginBottom: 6 }}>🧭 配送業者 決定ウィザード</div>
-                  <div style={{ fontSize: 12, color: "#6688aa", marginBottom: 14, lineHeight: 1.5 }}>質問に順番に答えると、条件に応じた最適な配送業者候補が表示されます。</div>
-                  <button onClick={startWizard} style={{ background: "linear-gradient(135deg, #1a6090, #104060)", border: "1px solid #2a80b0", borderRadius: 8, padding: "10px 32px", color: "#c0e8ff", cursor: "pointer", fontSize: 14, fontWeight: 700 }}>判断をはじめる →</button>
+                  <div style={{ fontSize: 17, fontWeight: 700, color: C.navy, marginBottom: 8 }}>🧭 配送業者 決定ウィザード</div>
+                  <div style={{ fontSize: 14, color: C.textSub, marginBottom: 16, lineHeight: 1.6 }}>質問に順番に答えると、条件に応じた最適な配送業者候補が表示されます。</div>
+                  <button onClick={startWizard} style={{
+                    background: C.navy, border: "none", borderRadius: 10, padding: "12px 36px",
+                    color: C.white, cursor: "pointer", fontSize: 16, fontWeight: 700,
+                  }}>判断をはじめる →</button>
                 </div>
               ) : recommendation ? (
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: "#6ec8f0", marginBottom: 12, textAlign: "center" }}>✅ 推奨結果</div>
-                  <div style={{ background: "#0a1a10", border: "2px solid #1a5030", borderRadius: 10, padding: 16, marginBottom: 10, textAlign: "center" }}>
-                    <div style={{ fontSize: 11, color: "#5a9a7a", fontWeight: 600, marginBottom: 4 }}>推奨配送業者</div>
-                    <div style={{ fontSize: 17, fontWeight: 800, color: "#7dd3a0", lineHeight: 1.4 }}>{recommendation.primary}</div>
-                    {recommendation.secondary && <div style={{ fontSize: 12, color: "#8ab8a0", marginTop: 6 }}>{recommendation.secondary}</div>}
+                  <div style={{ fontSize: 16, fontWeight: 800, color: C.navy, marginBottom: 14, textAlign: "center" }}>✅ 推奨結果</div>
+                  <div style={{ background: C.greenPale, border: "2px solid " + C.green, borderRadius: 12, padding: 18, marginBottom: 12, textAlign: "center" }}>
+                    <div style={{ fontSize: 12, color: C.greenText, fontWeight: 600, marginBottom: 5 }}>推奨配送業者</div>
+                    <div style={{ fontSize: 19, fontWeight: 800, color: C.greenText, lineHeight: 1.4 }}>{recommendation.primary}</div>
+                    {recommendation.secondary && <div style={{ fontSize: 14, color: C.green, marginTop: 8 }}>{recommendation.secondary}</div>}
                   </div>
                   {recommendation.steps && (
-                    <div style={{ marginBottom: 10 }}>
+                    <div style={{ marginBottom: 12 }}>
                       {recommendation.steps.map((s, i) => (
-                        <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "7px 0", borderBottom: i < recommendation.steps.length - 1 ? "1px solid #1a2a3a" : "none" }}>
+                        <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "8px 0", borderBottom: i < recommendation.steps.length - 1 ? "1px solid " + C.border : "none" }}>
                           <PriorityBadge rank={s.rank} color={s.color} />
                           <div>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: "#d0e0ec" }}>{s.carrier}</div>
-                            <div style={{ fontSize: 11, color: "#8899aa", lineHeight: 1.4 }}>{s.condition}</div>
+                            <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{s.carrier}</div>
+                            <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.4 }}>{s.condition}</div>
                           </div>
                         </div>
                       ))}
                     </div>
                   )}
                   {recommendation.notes.length > 0 && (
-                    <div style={{ background: "#101520", borderRadius: 8, padding: 10, marginBottom: 10 }}>
-                      {recommendation.notes.map((n, i) => <div key={i} style={{ fontSize: 12, color: "#8899bb", lineHeight: 1.5, marginBottom: 2 }}>{n}</div>)}
+                    <div style={{ background: C.bgSoft, borderRadius: 8, padding: 12, marginBottom: 12 }}>
+                      {recommendation.notes.map((n, i) => <div key={i} style={{ fontSize: 14, color: C.textSub, lineHeight: 1.6, marginBottom: 3 }}>{n}</div>)}
                     </div>
                   )}
-                  <div style={{ background: "#1a1a10", border: "1px solid #3a3a20", borderRadius: 8, padding: 10, fontSize: 12, color: "#aa9960", lineHeight: 1.5, marginBottom: 10 }}>
+                  <div style={{ background: C.yellowPale, border: "1px solid " + C.yellow, borderRadius: 8, padding: 12, fontSize: 14, color: C.yellow, lineHeight: 1.6, marginBottom: 12 }}>
                     💡 最終決定は Ship&Co + elogi で送料を比較した上で行ってください。<br />迷ったらチャットワークで相談テンプレートを使って報告。
                   </div>
-                  <button onClick={resetWizard} style={{ background: "#1a2030", border: "1px solid #2a3050", borderRadius: 6, padding: "8px 20px", color: "#6688aa", cursor: "pointer", fontSize: 12, fontWeight: 600, width: "100%" }}>もう一度やり直す</button>
+                  <button onClick={resetWizard} style={{ background: C.white, border: "1px solid " + C.border, borderRadius: 8, padding: "10px 20px", color: C.textSub, cursor: "pointer", fontSize: 14, fontWeight: 600, width: "100%" }}>もう一度やり直す</button>
                 </div>
               ) : currentQ ? (
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                    <div style={{ fontSize: 11, color: "#4a6a8a", fontWeight: 600 }}>質問 {wizardStep + 1} / {wizardQuestions.length}</div>
-                    <button onClick={resetWizard} style={{ background: "transparent", border: "none", color: "#4a6a8a", cursor: "pointer", fontSize: 11 }}>リセット</button>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                    <div style={{ fontSize: 13, color: C.navyLight, fontWeight: 600 }}>質問 {wizardStep + 1} / {wizardQuestions.length}</div>
+                    <button onClick={resetWizard} style={{ background: "transparent", border: "none", color: C.textMuted, cursor: "pointer", fontSize: 13 }}>リセット</button>
                   </div>
-                  <div style={{ background: "#0a1520", borderRadius: 8, padding: 14, marginBottom: 12 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "#c0e0ff", lineHeight: 1.5, marginBottom: 6 }}>{currentQ.question}</div>
-                    {currentQ.detail && <div style={{ fontSize: 11, color: "#6688aa", lineHeight: 1.5, whiteSpace: "pre-line" }}>{currentQ.detail}</div>}
+                  <div style={{ background: C.white, borderRadius: 10, padding: 16, marginBottom: 14, border: "1px solid " + C.border }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: C.navy, lineHeight: 1.5, marginBottom: 8 }}>{currentQ.question}</div>
+                    {currentQ.detail && <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.6, whiteSpace: "pre-line" }}>{currentQ.detail}</div>}
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {currentQ.options.map((opt, i) => (
                       <button key={i} onClick={() => { setAnswers(prev => ({...prev, [currentQ.id]: opt.value})); setWizardStep(prev => prev + 1); }}
-                        style={{ background: "#101828", border: "1px solid #1a3050", borderRadius: 8, padding: "10px 14px", color: "#b0c8e0", cursor: "pointer", fontSize: 13, fontWeight: 500, textAlign: "left" }}
-                        onMouseOver={e => { e.currentTarget.style.background = "#152238"; }}
-                        onMouseOut={e => { e.currentTarget.style.background = "#101828"; }}
+                        style={{
+                          background: C.white, border: "1.5px solid " + C.border,
+                          borderRadius: 10, padding: "12px 16px", color: C.text,
+                          cursor: "pointer", fontSize: 15, fontWeight: 500, textAlign: "left",
+                          transition: "all 0.15s",
+                        }}
+                        onMouseOver={e => { e.currentTarget.style.borderColor = C.navy; e.currentTarget.style.background = C.navyPale; }}
+                        onMouseOut={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.background = C.white; }}
                       >{opt.label}</button>
                     ))}
                   </div>
-                  <div style={{ marginTop: 14, height: 3, background: "#1a2030", borderRadius: 2 }}>
-                    <div style={{ height: "100%", borderRadius: 2, background: "linear-gradient(90deg, #1a6090, #6ec8f0)", width: (wizardStep / wizardQuestions.length * 100) + "%", transition: "width 0.3s" }} />
+                  <div style={{ marginTop: 16, height: 4, background: C.borderLight, borderRadius: 2 }}>
+                    <div style={{ height: "100%", borderRadius: 2, background: "linear-gradient(90deg, " + C.navy + ", " + C.navyLight + ")", width: (wizardStep / wizardQuestions.length * 100) + "%", transition: "width 0.3s" }} />
                   </div>
                 </div>
               ) : null}
@@ -545,13 +564,13 @@ function App() {
 
             {/* Item restrictions */}
             {items.length > 0 && (
-              <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 14, marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#f5a623", marginBottom: 8 }}>⚠️ 商品別の配送制約（{countryObj && countryObj.name}向け）</div>
+              <div style={card}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: C.orange, marginBottom: 10 }}>⚠️ 商品別の配送制約（{countryObj && countryObj.name}向け）</div>
                 {items.map((r, i) => (
-                  <div key={i} style={{ background: "#08080f", borderRadius: 6, padding: "8px 12px", marginBottom: 4, fontSize: 12, lineHeight: 1.5 }}>
-                    <span style={{ color: "#f5a623", fontWeight: 700 }}>{r.item}</span><br />
-                    <span style={{ color: "#cc6666" }}>NG: {r.ng}</span>{" → "}
-                    <span style={{ color: "#7dd3a0" }}>{r.use}</span>
+                  <div key={i} style={{ background: C.bgSoft, borderRadius: 8, padding: "10px 14px", marginBottom: 6, fontSize: 14, lineHeight: 1.6 }}>
+                    <span style={{ color: C.orange, fontWeight: 700 }}>{r.item}</span><br />
+                    <span style={{ color: C.red }}>NG: {r.ng}</span>{" → "}
+                    <span style={{ color: C.greenText }}>{r.use}</span>
                   </div>
                 ))}
               </div>
@@ -561,9 +580,9 @@ function App() {
 
         {/* Overview */}
         {!country && (
-          <div style={{ background: "#0f0f1a", border: "1px solid #1e1e30", borderRadius: 10, padding: 16, marginTop: 4 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#f5a623", marginBottom: 10 }}>配送業者選択の全体フロー</div>
-            <div style={{ fontSize: 13, color: "#ccc", lineHeight: 2 }}>
+          <div style={card}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: C.navy, marginBottom: 12 }}>配送業者選択の全体フロー</div>
+            <div style={{ fontSize: 15, color: C.text, lineHeight: 2.2 }}>
               {["① 送れないもの・規制品チェック → 商品が配送可能か確認",
                 "② 国別の禁止業者を除外 → MX: DHL/ヤマトNG、CA: DHL NG",
                 "③ eパケット判定（AU/SG）→ 5条件すべて満たせば最安",
@@ -575,7 +594,7 @@ function App() {
           </div>
         )}
 
-        <div style={{ textAlign: "center", fontSize: 10, color: "#3a3a50", marginTop: 24, lineHeight: 1.6 }}>
+        <div style={{ textAlign: "center", fontSize: 12, color: C.textMuted, marginTop: 28, lineHeight: 1.7 }}>
           合同会社ラサロ ｜ 配送業者選択ガイド 素案 v1.1<br />
           ※ 本資料は素案です。実運用前にチームでレビューしてください。<br />
           判断に迷う場合は必ずチャットワークで相談。
